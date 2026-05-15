@@ -12,12 +12,14 @@
 #define VERSION "1.0.0"
 #endif
 
+
 // ── Pinos do Hardware ───────────────────────────────────────
 #define PIN_DHT       14   // GPIO14 = D5 → DHT21 (AM2301)
 #define PIN_SDA        0   // GPIO0  = D3 → LCD I2C SDA
 #define PIN_SCL        2   // GPIO2  = D4 → LCD I2C SCL
 #define PIN_BUTTON     5   // GPIO5  = D1 → Botão (pull-up)
 #define PIN_BUZZER    16   // GPIO16 = D0 → Buzzer
+#define PIN_ANEMO      12   // GPIO12 = D6 → Anemômetro (reed switch)
 
 // ── Tipo do Sensor DHT ──────────────────────────────────────
 #define DHT_TYPE      DHT21
@@ -95,6 +97,9 @@ struct SensorData {
     unsigned long tempMaxTime;
     unsigned long humiMinTime;
     unsigned long humiMaxTime;
+    // Anemômetro
+    float windSpeed;        // m/s (local, calculado)
+    unsigned long windLastSample; // timestamp da última amostra
 };
 
 // ── Estrutura de dados do OpenWeatherMap ─────────────────────

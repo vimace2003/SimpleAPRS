@@ -172,22 +172,25 @@ bool aprsSendWeather(AppConfig &cfg, SensorData &data, WeatherData &wx) {
     int hum = (int)round(data.humidity);
     if (hum >= 100) hum = 0;
 
-    // Monta campos de vento (do OpenWeather)
+    // Monta campos de vento (prioriza local, fallback OWM)
     char windDir[4], windSpd[4], windGst[4];
-    if (wx.valid && wx.windDeg >= 0) {
-        snprintf(windDir, sizeof(windDir), "%03d", wx.windDeg);
+    int windDeg = wx.valid && wx.windDeg >= 0 ? wx.windDeg : -1;
+    float windSpeedLocal = (data.windSpeed > 0.01f) ? data.windSpeed : -1;
+    float windSpeed = windSpeedLocal > 0 ? windSpeedLocal : (wx.valid ? wx.windSpeed : -1);
+    float windGust = wx.valid ? wx.windGust : -1;
+    if (windDeg >= 0) {
+        snprintf(windDir, sizeof(windDir), "%03d", windDeg);
     } else {
         strncpy(windDir, "...", sizeof(windDir));
     }
-    if (wx.valid && wx.windSpeed >= 0) {
-        // m/s → mph (1 m/s = 2.23694 mph)
-        int mph = (int)round(wx.windSpeed * 2.23694f);
+    if (windSpeed >= 0) {
+        int mph = (int)round(windSpeed * 2.23694f);
         snprintf(windSpd, sizeof(windSpd), "%03d", mph);
     } else {
         strncpy(windSpd, "...", sizeof(windSpd));
     }
-    if (wx.valid && wx.windGust > 0) {
-        int gmph = (int)round(wx.windGust * 2.23694f);
+    if (windGust > 0) {
+        int gmph = (int)round(windGust * 2.23694f);
         snprintf(windGst, sizeof(windGst), "%03d", gmph);
     } else {
         strncpy(windGst, "...", sizeof(windGst));

@@ -4,7 +4,16 @@
 // ============================================================
 #include "sensors.h"
 #include <DHT.h>
+
 #include <math.h>
+
+// Anemômetro
+volatile unsigned long anemoRevolutions = 0;
+volatile unsigned long anemoLastTick = 0;
+static unsigned long anemoSampleStart = 0;
+static float anemoWindSpeed = 0;
+const float ANEMO_FACTOR = 0.18f; // 1 volta = 0.18 m/s (ajuste conforme calibragem)
+const unsigned long ANEMO_SAMPLE_MS = 5000; // janela de amostragem (5s para resposta rápida)
 
 static DHT dht(PIN_DHT, DHT_TYPE);
 static SensorData sData;
@@ -70,8 +79,15 @@ void sensorsInit() {
     sData.tempMaxTime    = 0;
     sData.humiMinTime    = 0;
     sData.humiMaxTime    = 0;
+    sData.windSpeed      = 0;
+    sData.windLastSample = 0;
+
+    pinMode(PIN_ANEMO, INPUT_PULLUP);
+    attachInterrupt(digitalPinToInterrupt(PIN_ANEMO), anemoISR, RISING);
+    anemoSampleStart = millis();
 
     Serial.println(F("[SENSOR] DHT21 (AM2301) inicializado no GPIO14"));
+    Serial.println(F("[SENSOR] Anemômetro inicializado no GPIO12"));
 }
 
 // ── Leitura e processamento ─────────────────────────────────
@@ -100,6 +116,20 @@ void sensorsRead() {
     sData.valid          = true;
     sData.timestamp      = millis();
 
+    // Anemômetro: cálculo preciso por janela móvel
+    unsigned long now = millis();
+    if (now - anemoSampleStart >= ANEMO_SAMPLE_MS) {
+        noInterrupts();
+        unsigned long revs = anemoRevolutions;
+        anemoRevolutions = 0;
+        interrupts();
+        float seconds = (now - anemoSampleStart) / 1000.0f;
+        anemoWindSpeed = (revs * ANEMO_FACTOR) / seconds;
+        anemoSampleStart = now;
+        sData.windSpeed = anemoWindSpeed;
+        sData.windLastSample = now;
+    }
+
     // Atualiza min/max
     if (t < sData.tempMin) { sData.tempMin = t; sData.tempMinTime = millis(); }
     if (t > sData.tempMax) { sData.tempMax = t; sData.tempMaxTime = millis(); }
@@ -113,6 +143,26 @@ void sensorsRead() {
     Serial.printf("[SENSOR] Umid.Abs: %.2f g/m3 | Conforto: %s\n", sData.absHumidity, sData.comfortLevel.c_str());
     Serial.printf("[SENSOR] Min/Max T: %.1f/%.1f°C | Min/Max H: %.1f/%.1f%%\n",
                   sData.tempMin, sData.tempMax, sData.humiMin, sData.humiMax);
+    Serial.printf("[SENSOR] Vento local: %.2f m/s\n", sData.windSpeed);
+// ── Anemômetro: rotina de interrupção ─────────────────────
+// Protótipo da ISR do anemômetro
+void anemoISR();
+void anemoISR() {
+    anemoRevolutions++;
+    anemoLastTick = micros();
+}
+
+float getWindSpeed() {
+    return anemoWindSpeed;
+}
+void anemoISR() {
+    anemoRevolutions++;
+    anemoLastTick = micros();
+}
+
+float getWindSpeed() {
+    return anemoWindSpeed;
+}
 }
 
 SensorData& getSensorData() {

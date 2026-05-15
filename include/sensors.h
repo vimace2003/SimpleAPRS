@@ -7,10 +7,15 @@
 
 #include "config.h"
 
+
 void sensorsInit();
 void sensorsRead();
 SensorData& getSensorData();
 void sensorsResetMinMax();
 String getComfortEmoji();
+
+// Anemômetro
+void anemoISR();
+float getWindSpeed();
 
 #endif // SENSORS_H

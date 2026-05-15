@@ -232,7 +232,15 @@ function update(){
     document.getElementById('aprsLast').textContent=lt>0?uptimeStr(d.uptime-lt/1)+' atrás':'Nunca';
     document.getElementById('aprsPacket').textContent=d.aprsLastPacket||'Nenhum pacote';
     // OpenWeather
-    document.getElementById('wind').textContent=d.owmValid?fmt(d.windSpeed,1)+' m/s':'-- m/s';
+    // Mostra vento local se disponível, senão OWM
+    if(d.windSpeedLocal && d.windSpeedLocal > 0.01) {
+      var kmh = d.windSpeedLocal * 3.6;
+      document.getElementById('wind').textContent = fmt(kmh,1)+' km/h (local)';
+    } else if(d.owmValid) {
+      document.getElementById('wind').textContent = fmt(d.windSpeed,1)+' m/s (OWM)';
+    } else {
+      document.getElementById('wind').textContent = '-- km/h';
+    }
     document.getElementById('windDir').textContent=d.windDirStr||'---';
     document.getElementById('windDeg').textContent=d.windDeg>=0?d.windDeg:'--';
     document.getElementById('windGust').textContent=d.owmValid?fmt(d.windGust,1):'--';
@@ -585,11 +593,12 @@ static void handleApiData() {
     doc["humiMax"]          = (d.humiMax > -900) ? d.humiMax : (float)NAN;
 
     // OpenWeather
-    doc["owmValid"]         = w.valid;
-    doc["windSpeed"]        = w.windSpeed;
-    doc["windGust"]         = w.windGust;
-    doc["windDeg"]          = w.windDeg;
-    doc["windDirStr"]       = weatherWindDirection(w.windDeg);
+  doc["owmValid"]         = w.valid;
+  doc["windSpeed"]        = w.windSpeed;
+  doc["windSpeedLocal"]   = d.windSpeed;
+  doc["windGust"]         = w.windGust;
+  doc["windDeg"]          = w.windDeg;
+  doc["windDirStr"]       = weatherWindDirection(w.windDeg);
     doc["pressure"]         = w.pressure;
     doc["clouds"]           = w.clouds;
     doc["visibility"]       = w.visibility;
