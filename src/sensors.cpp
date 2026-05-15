@@ -144,9 +144,9 @@ void sensorsRead() {
     Serial.printf("[SENSOR] Min/Max T: %.1f/%.1f°C | Min/Max H: %.1f/%.1f%%\n",
                   sData.tempMin, sData.tempMax, sData.humiMin, sData.humiMax);
     Serial.printf("[SENSOR] Vento local: %.2f m/s\n", sData.windSpeed);
+}
+
 // ── Anemômetro: rotina de interrupção ─────────────────────
-// Protótipo da ISR do anemômetro
-void anemoISR();
 void anemoISR() {
     anemoRevolutions++;
     anemoLastTick = micros();
@@ -154,15 +154,6 @@ void anemoISR() {
 
 float getWindSpeed() {
     return anemoWindSpeed;
-}
-void anemoISR() {
-    anemoRevolutions++;
-    anemoLastTick = micros();
-}
-
-float getWindSpeed() {
-    return anemoWindSpeed;
-}
 }
 
 SensorData& getSensorData() {
